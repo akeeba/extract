@@ -413,10 +413,12 @@ class AKEncryptionAES
 		if (!isset($ivs[$key]))
 		{
 			$nBytes  = 16;  // AES uses a 128 -bit (16 byte) block size, hence the IV size is always 16 bytes
-			$pwBytes = [];
+			// Zero-pad short passwords instead of reading past their end; ord('') is 0, but deprecated in PHP 8.5.
+			$pwSource = str_pad(substr($password, 0, $nBytes), $nBytes, "\0");
+			$pwBytes  = [];
 			for ($i = 0; $i < $nBytes; $i++)
 			{
-				$pwBytes[$i] = ord(substr($password, $i, 1)) & 0xff;
+				$pwBytes[$i] = ord($pwSource[$i]) & 0xff;
 			}
 			$iv    = self::Cipher($pwBytes, self::KeyExpansion($pwBytes));
 			$newIV = '';
@@ -456,12 +458,14 @@ class AKEncryptionAES
 
 		// use AES itself to encrypt password to get cipher key (using plain password as source for
 		// key expansion) - gives us well encrypted key.
-		$nBytes  = $nBits / 8; // Number of bytes in key
-		$pwBytes = [];
+		$nBytes = $nBits / 8; // Number of bytes in key
+		// Zero-pad short passwords instead of reading past their end; ord('') is 0, but deprecated in PHP 8.5.
+		$pwSource = str_pad(substr($password, 0, $nBytes), $nBytes, "\0");
+		$pwBytes  = [];
 
 		for ($i = 0; $i < $nBytes; $i++)
 		{
-			$pwBytes[$i] = ord(substr($password, $i, 1)) & 0xff;
+			$pwBytes[$i] = ord($pwSource[$i]) & 0xff;
 		}
 
 		$key    = self::Cipher($pwBytes, self::KeyExpansion($pwBytes));
