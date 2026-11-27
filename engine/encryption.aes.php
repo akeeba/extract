@@ -332,8 +332,10 @@ class AKEncryptionAES
 			return false;
 		}
 
-		// Read the data size
-		$data_size = unpack('V', substr($ciphertext, -4));
+		// Read the data size (little-endian unsigned long in the last four bytes)
+		$sizeBytes = substr($ciphertext, -4);
+		$unpacked  = (strlen($sizeBytes) == 4) ? @unpack('V', $sizeBytes) : false;
+		$data_size = is_array($unpacked) ? (int) $unpacked[1] : null;
 
 		// Do I have a PBKDF2 salt?
 		$salt             = substr($ciphertext, -92, 68);
@@ -386,10 +388,10 @@ class AKEncryptionAES
 		// Decrypt
 		$plaintext = $adapter->decrypt($iv . substr($ciphertext, 0, $rightStringLimit), $key);
 
-		// Trim padding, if necessary
-		if (strlen($plaintext) > $data_size)
+		// Trim padding, if necessary. A negative size can only come from a corrupt block; ignore it.
+		if (!is_null($data_size) && ($data_size >= 0) && (strlen($plaintext) > $data_size))
 		{
-			$plaintext = substr($plaintext, 0, $data_size);
+			$plaintext = ($data_size === 0) ? '' : substr($plaintext, 0, $data_size);
 		}
 
 		return $plaintext;

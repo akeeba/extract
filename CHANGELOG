@@ -1,6 +1,7 @@
 Akeeba Extract 0.2
 ================================================================================
 # [LOW] Opening old JPS archives with a short password raised PHP 8.5 deprecation notices
+# [LOW] JPS extraction: AES decryption returned its block padding along with the data
 
 Akeeba Extract 0.1
 ================================================================================
